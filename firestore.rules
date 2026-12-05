@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role in ['teacher', 'student'];
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == resource.data.role;
+    }
+
+    match /classes/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && myRole() == 'teacher'
+                    && request.resource.data.teacherID == request.auth.uid
+                    && request.resource.data.joinCode.matches('[A-Z0-9]{4,12}');
+      allow update, delete: if signedIn() && resource.data.teacherID == request.auth.uid;
+    }
+
+    // One document per class ID: creating the same ID twice is impossible (no update rule).
+    match /class_codes/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && myRole() == 'teacher'
+                    && request.resource.data.teacherID == request.auth.uid
+                    && code.matches('[A-Z0-9]{4,12}');
+    }
+
+    match /enrollments/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && myRole() == 'student'
+                    && request.resource.data.studentID == request.auth.uid
+                    && id == request.resource.data.classID + '_' + request.auth.uid;
+      allow update: if signedIn() && resource.data.studentID == request.auth.uid
+                    && request.resource.data.studentID == resource.data.studentID
+                    && request.resource.data.classID == resource.data.classID;
+      allow delete: if signedIn() && resource.data.studentID == request.auth.uid;
+    }
+
+    // Sessions + questions are created ONLY by the Cloud Function (server time, exact 2 min).
+    match /attendance_sessions/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+      match /questions/{q} {
+        allow read: if signedIn();
+        allow write: if false;
+      }
+    }
+
+    // Correct answers: nobody on the client can read them.
+    match /session_keys/{id} {
+      allow read, write: if false;
+    }
+
+    // Attendance records are written ONLY by the Cloud Function (backend validation).
+    match /attendance_records/{id} {
+      allow read: if signedIn() && (resource == null
+                    || resource.data.studentID == request.auth.uid
+                    || resource.data.teacherID == request.auth.uid);
+      allow write: if false;
+    }
+  }
+}
