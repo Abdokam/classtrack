@@ -1,84 +1,62 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../services/db_service.dart';
+import '../../core/attendance_rules.dart';
+import '../../models/models.dart';
+import '../../repositories/interfaces.dart';
+import '../../viewmodels/teacher_view_models.dart';
 import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 
 /// Basic report for one class: per-student present / rejected / absent counts and attendance %.
-class ClassReportScreen extends StatelessWidget {
+class ClassReportScreen extends StatefulWidget {
   final String classID;
   final String className;
-  const ClassReportScreen({super.key, required this.classID, required this.className});
+  final ReportViewModel? vm;
+  const ClassReportScreen({super.key, required this.classID, required this.className, this.vm});
+
+  @override
+  State<ClassReportScreen> createState() => _ClassReportScreenState();
+}
+
+class _ClassReportScreenState extends State<ClassReportScreen> {
+  late final ReportViewModel _vm = widget.vm ?? _make();
+
+  ReportViewModel _make() {
+    final d = AppDeps.current;
+    return ReportViewModel(widget.classID, d.classes, d.sessions, d.attendance);
+  }
+
+  @override
+  void dispose() {
+    if (widget.vm == null) _vm.dispose();
+    super.dispose();
+  }
+
+  Widget _wait() => Scaffold(appBar: gradientAppBar('Report'), body: const Center(child: CircularProgressIndicator()));
 
   @override
   Widget build(BuildContext context) {
-    final db = FirebaseFirestore.instance;
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: db.collection('enrollments').where('classID', isEqualTo: classID).snapshots(),
-      builder: (context, eSnap) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: db.collection('attendance_sessions').where('classID', isEqualTo: classID).snapshots(),
-        builder: (context, sSnap) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: db
-              .collection('attendance_records')
-              .where('classID', isEqualTo: classID)
-              .where('teacherID', isEqualTo: Db.uid)
-              .snapshots(),
+    return StreamBuilder<List<Enrollment>>(
+      stream: _vm.students,
+      builder: (context, eSnap) => StreamBuilder<List<SessionInfo>>(
+        stream: _vm.sessions,
+        builder: (context, sSnap) => StreamBuilder<List<AttendanceRecord>>(
+          stream: _vm.records,
           builder: (context, rSnap) {
             final err = eSnap.error ?? sSnap.error ?? rSnap.error;
-            if (err != null) {
-              return Scaffold(appBar: gradientAppBar('Report'), body: Center(child: Text('$err')));
-            }
-            if (!eSnap.hasData || !sSnap.hasData || !rSnap.hasData) {
-              return Scaffold(
-                appBar: gradientAppBar('Report'),
-                body: const Center(child: CircularProgressIndicator()),
-              );
-            }
-            final now = DateTime.now();
-            final finished = sSnap.data!.docs
-                .where((d) => now.isAfter((d['expiryTime'] as Timestamp).toDate()))
-                .map((d) => d.id)
-                .toSet();
-            final total = finished.length;
-            final recs = rSnap.data!.docs.map((d) => d.data()).where((r) => finished.contains(r['sessionID'])).toList();
-
-            final rows = eSnap.data!.docs.map((d) {
-              final st = d.data();
-              final mine = recs.where((r) => r['studentID'] == st['studentID']);
-              final present = mine.where((r) => r['status'] == 'present').length;
-              final rejected = mine.where((r) => r['status'] == 'rejected').length;
-              final absent = total - present - rejected < 0 ? 0 : total - present - rejected;
-              final pct = total == 0 ? 0 : (present * 100 / total).round();
-              return <String, dynamic>{
-                'name': st['studentName'] ?? '',
-                'uid': st['universityID'] ?? '',
-                'present': present,
-                'rejected': rejected,
-                'absent': absent,
-                'pct': pct,
-              };
-            }).toList()
-              ..sort((a, b) => (b['pct'] as int).compareTo(a['pct'] as int));
-
-            final avg = rows.isEmpty ? 0 : (rows.fold<int>(0, (n, r) => n + (r['pct'] as int)) / rows.length).round();
-
-            String csv() {
-              final b = StringBuffer('Name,University ID,Present,Rejected,Absent,Attendance %\n');
-              for (final r in rows) {
-                b.writeln('"${r['name']}",${r['uid']},${r['present']},${r['rejected']},${r['absent']},${r['pct']}');
-              }
-              return b.toString();
-            }
-
+            if (err != null) return Scaffold(appBar: gradientAppBar('Report'), body: Center(child: Text('$err')));
+            if (!eSnap.hasData || !sSnap.hasData || !rSnap.hasData) return _wait();
+            final rows = _vm.rows(eSnap.data!, sSnap.data!, rSnap.data!);
+            final finished = sSnap.data!.where((s) => s.isExpiredAt(DateTime.now())).length;
+            final avg = rows.isEmpty ? 0 : (rows.fold<int>(0, (n, r) => n + r.percent) / rows.length).round();
             return Scaffold(
-              appBar: gradientAppBar('Report • $className', actions: [
+              appBar: gradientAppBar('Report • ${widget.className}', actions: [
                 IconButton(
                   tooltip: 'Copy as CSV',
                   icon: const Icon(Icons.copy_all_rounded),
                   onPressed: () {
-                    Clipboard.setData(ClipboardData(text: csv()));
+                    Clipboard.setData(ClipboardData(text: reportCsv(rows)));
                     showMsg(context, 'Report copied as CSV');
                   },
                 ),
@@ -99,7 +77,7 @@ class ClassReportScreen extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           const Text('Class average', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                           const SizedBox(height: 6),
-                          Text('Finished sessions: $total', style: TextStyle(color: Theme.of(context).hintColor)),
+                          Text('Finished sessions: $finished', style: TextStyle(color: Theme.of(context).hintColor)),
                           Text('Students: ${rows.length}', style: TextStyle(color: Theme.of(context).hintColor)),
                         ]),
                       ),
@@ -113,8 +91,7 @@ class ClassReportScreen extends StatelessWidget {
                     title: 'No students yet',
                     subtitle: 'The report fills up as students join and attend sessions.',
                   ),
-                for (int i = 0; i < rows.length; i++)
-                  FadeSlideIn(index: i, child: _row(context, rows[i])),
+                for (int i = 0; i < rows.length; i++) FadeSlideIn(index: i, child: _row(context, rows[i])),
               ]),
             );
           },
@@ -123,8 +100,8 @@ class ClassReportScreen extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, Map<String, dynamic> r) {
-    final pct = r['pct'] as int;
+  Widget _row(BuildContext context, ReportRow r) {
+    final pct = r.percent;
     final color = pct >= 75 ? AppColors.green : (pct >= 50 ? AppColors.orange : AppColors.red);
     return AppCard(
       margin: const EdgeInsets.only(bottom: 8),
@@ -132,11 +109,11 @@ class ClassReportScreen extends StatelessWidget {
         Row(children: [
           CircleAvatar(
             backgroundColor: color.withAlpha(36),
-            child: Text(('${r['name']}').isEmpty ? '?' : '${r['name']}'[0].toUpperCase(),
+            child: Text(r.name.isEmpty ? '?' : r.name[0].toUpperCase(),
                 style: TextStyle(color: color, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+          Expanded(child: Text(r.name, style: const TextStyle(fontWeight: FontWeight.w700))),
           Text('$pct%', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: color)),
         ]),
         const SizedBox(height: 10),
@@ -151,9 +128,9 @@ class ClassReportScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Present ${r['present']}', style: const TextStyle(color: AppColors.green, fontSize: 12)),
-          Text('Rejected ${r['rejected']}', style: const TextStyle(color: AppColors.red, fontSize: 12)),
-          Text('Absent ${r['absent']}', style: const TextStyle(color: AppColors.orange, fontSize: 12)),
+          Text('Present ${r.present}', style: const TextStyle(color: AppColors.green, fontSize: 12)),
+          Text('Rejected ${r.rejected}', style: const TextStyle(color: AppColors.red, fontSize: 12)),
+          Text('Absent ${r.absent}', style: const TextStyle(color: AppColors.orange, fontSize: 12)),
         ]),
       ]),
     );

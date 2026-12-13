@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature;
 
@@ -367,7 +366,8 @@ class RingProgress extends StatelessWidget {
   }
 }
 
-/// Live countdown drawn as a shrinking ring with mm:ss inside.
+/// Explicit animation: an AnimationController + Tween shrink the ring from the remaining
+/// time to zero (120 s for a full session). The controller uses vsync and is disposed.
 class CountdownRing extends StatefulWidget {
   final DateTime expiry;
   final int totalSeconds;
@@ -393,71 +393,123 @@ class CountdownRing extends StatefulWidget {
   State<CountdownRing> createState() => _CountdownRingState();
 }
 
-class _CountdownRingState extends State<CountdownRing> {
-  Timer? _timer;
-  double _left = 0; // seconds
+class _CountdownRingState extends State<CountdownRing> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this);
+  late Animation<double> _fraction;
   bool _fired = false;
 
   @override
   void initState() {
     super.initState();
-    _tick();
-    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (mounted) setState(_tick);
+    _c.addStatusListener((status) {
+      if (status == AnimationStatus.completed && !_fired) {
+        _fired = true;
+        widget.onDone?.call();
+      }
     });
+    _start();
   }
 
-  void _tick() {
-    final ms = widget.expiry.difference(DateTime.now()).inMilliseconds;
-    _left = ms <= 0 ? 0 : ms / 1000;
-    if (ms <= 0) {
-      _timer?.cancel();
-      if (!_fired) {
-        _fired = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) widget.onDone?.call();
-        });
-      }
-    }
+  void _start() {
+    final leftMs = math.max(0, widget.expiry.difference(DateTime.now()).inMilliseconds);
+    final startFraction = math.min(1.0, leftMs / (widget.totalSeconds * 1000));
+    _fraction = Tween<double>(begin: startFraction, end: 0.0).animate(_c);
+    _c.duration = Duration(milliseconds: math.max(1, leftMs));
+    _fired = false;
+    _c.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(CountdownRing oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.expiry != widget.expiry) _start();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final secs = _left.ceil();
-    final m = (secs ~/ 60).toString().padLeft(2, '0');
-    final s = (secs % 60).toString().padLeft(2, '0');
-    final urgent = _left > 0 && _left <= 20;
-    final color = urgent ? AppColors.orange : widget.color;
-    final value = math.max(0.0, math.min(1.0, _left / widget.totalSeconds));
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: Stack(alignment: Alignment.center, children: [
-        SizedBox(
-          width: widget.size,
-          height: widget.size,
-          child: CircularProgressIndicator(
-            value: value,
-            strokeWidth: widget.size * 0.07,
-            backgroundColor: widget.track ?? color.withAlpha(40),
-            color: color,
-          ),
-        ),
-        widget.center ??
-            Text('$m:$s',
-                style: TextStyle(
-                  fontSize: widget.size * 0.24,
-                  fontWeight: FontWeight.w800,
-                  color: widget.textColor ?? Theme.of(context).textTheme.titleLarge?.color,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                )),
-      ]),
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final msLeft = math.max(0, widget.expiry.difference(DateTime.now()).inMilliseconds);
+          final secs = (msLeft / 1000).ceil();
+          final m = (secs ~/ 60).toString().padLeft(2, '0');
+          final s = (secs % 60).toString().padLeft(2, '0');
+          final urgent = msLeft > 0 && msLeft <= 20000;
+          final color = urgent ? AppColors.orange : widget.color;
+          return SizedBox(
+            width: widget.size,
+            height: widget.size,
+            child: Stack(alignment: Alignment.center, children: [
+              SizedBox(
+                width: widget.size,
+                height: widget.size,
+                child: CircularProgressIndicator(
+                  value: _fraction.value,
+                  strokeWidth: widget.size * 0.07,
+                  backgroundColor: widget.track ?? color.withAlpha(40),
+                  color: color,
+                ),
+              ),
+              widget.center ??
+                  Text('$m:$s',
+                      style: TextStyle(
+                        fontSize: widget.size * 0.24,
+                        fontWeight: FontWeight.w800,
+                        color: widget.textColor ?? Theme.of(context).textTheme.titleLarge?.color,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      )),
+            ]),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Explicit animation: a short horizontal shake (AnimationController + Tween) every time [trigger] increases.
+class ShakeWidget extends StatefulWidget {
+  final Widget child;
+  final int trigger;
+  const ShakeWidget({super.key, required this.child, required this.trigger});
+
+  @override
+  State<ShakeWidget> createState() => _ShakeWidgetState();
+}
+
+class _ShakeWidgetState extends State<ShakeWidget> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
+  late final Animation<double> _progress = Tween<double>(begin: 0.0, end: 1.0).animate(_c);
+
+  @override
+  void didUpdateWidget(ShakeWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.trigger != oldWidget.trigger && widget.trigger > 0) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _progress,
+      child: widget.child,
+      builder: (context, child) {
+        final t = _progress.value;
+        final dx = math.sin(t * math.pi * 6) * 10 * (1 - t);
+        return Transform.translate(offset: Offset(dx, 0), child: child);
+      },
     );
   }
 }

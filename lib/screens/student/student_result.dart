@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../core/attendance_rules.dart';
+import '../../models/models.dart';
 import '../../widgets/ui.dart';
 
 /// Animated card showing the backend's answer for an attendance attempt.
 class ResultCard extends StatelessWidget {
-  final Map<String, dynamic> result;
+  final AttendanceResult result;
   const ResultCard({super.key, required this.result});
 
   @override
   Widget build(BuildContext context) {
-    final ok = result['accepted'] == true;
+    final ok = result.accepted;
     final color = ok ? AppColors.green : AppColors.red;
     return AppCard(
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
@@ -37,21 +39,19 @@ class ResultCard extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         FadeSlideIn(
-          child: Text(ok ? 'You are present' : 'Not recorded',
+          child: Text(reasonTitle(result.reason),
+              textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: color, fontWeight: FontWeight.w800)),
         ),
         const SizedBox(height: 8),
-        FadeSlideIn(
-          index: 1,
-          child: Text('${result['message']}', textAlign: TextAlign.center),
-        ),
+        FadeSlideIn(index: 1, child: Text(result.message, textAlign: TextAlign.center)),
         const SizedBox(height: 16),
         FadeSlideIn(
           index: 2,
           child: Wrap(spacing: 10, runSpacing: 8, alignment: WrapAlignment.center, children: [
-            if (result['distance'] != null)
-              _Pill(Icons.social_distance_rounded, '${result['distance']} m away', color),
-            if (result['score'] != null) _Pill(Icons.emoji_events_rounded, 'Score ${result['score']}/5', AppColors.gold),
+            if (result.distance != null)
+              _Pill(Icons.social_distance_rounded, '${result.distance!.round()} m away', color),
+            if (result.score != null) _Pill(Icons.emoji_events_rounded, 'Score ${result.score}/5', AppColors.gold),
           ]),
         ),
       ]),

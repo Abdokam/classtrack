@@ -10,25 +10,20 @@ Mobile Programming – Level 2 | Instructor: Dr. Amany | Flutter + Firebase (Aut
 |      |           |              |
 
 ## Features
-**Required by the assignment**
-- Teacher + student login/registration (role chosen at registration, one app).
-- Classes with join code; Mode 1 (Punch-In) and Mode 2 (5-question quiz); exactly 2 minutes (server time).
-- GPS radius check, one record per student per session, all validation on the backend (Cloud Functions + Firestore rules).
-- Live teacher dashboard, session history, quiz scores, per-class report.
+**Assignment requirements**
+- Teacher + student login/registration, forgot-password link, profile page for both roles.
+- Classes with a class ID **chosen by the teacher** (unique, enforced by Firestore rules); students join with it.
+- Mode 1 (Punch-In) and Mode 2 (5-question quiz), exactly 2 minutes (server time), radius set by the teacher.
+- The student sees the **distance to the teacher before punching in**; clear messages: accepted, outside allowed area, session expired, already recorded.
+- Backend validation (Cloud Functions + Firestore rules), one record per student per session, fake-GPS flag.
+- Live teacher dashboard (stream), quiz results, session history, per-class report with CSV export.
+- **MVVM + Repository** (ViewModels get repositories through their constructors; no Firestore/location code in widgets).
+- **Animations**: implicit (`AnimatedContainer`, `AnimatedSwitcher`, `AnimatedOpacity`, `AnimatedScale`) and explicit (`AnimationController` + `Tween`: countdown ring and shake).
+- **AI feature (cloud)**: the teacher types a lecture title and gets 5 draft questions to review and edit (key kept on the backend).
+- **Tests**: 40+ unit tests and 8 widget tests with handwritten fake repositories.
+- **Security**: see `docs/PROJECT_NOTES.md`.
 
-**Extra features (beyond the assignment)**
-- University branding (NCT logo on login, teacher and student screens; navy + amber palette), light/dark mode, icons, smooth animations (staggered lists, count-up numbers, pulsing live dots, animated countdown ring, elastic result icon).
-- One-tap demo login (teacher / student) for presentations.
-- Profile page for teacher and student (edit name / student ID, stats, password reset email, logout).
-- The teacher chooses the Class ID (join code) himself; uniqueness is enforced by Firestore rules (`class_codes`).
-- Student home: attendance rate ring, "in a row" streak, personal attendance history.
-- Teacher home: live counters (classes, students, sessions); copy join code in one tap.
-- Start screen: radius slider + presets, and "Use samples" to fill a 5-question quiz instantly.
-- Live dashboard: attendance-rate bar, filter chips (All / Present / Rejected / Absent / Waiting), quiz leaderboard (top 3), copy results as CSV.
-- Class report with averages and per-student percentage bars + CSV export.
-- Quiz one question at a time with progress dots and animated answer cards.
-- Basic mock-location (fake GPS) detection (bonus item in the brief).
-- Sessions that expire are closed automatically and non-participants are marked absent.
+**Extras**: NCT branding, light/dark mode, attendance streak and rate, quiz leaderboard, one-tap demo login.
 
 ## Setup (Windows / Mac)
 1. `flutter create . --platforms=android,web` then `flutter pub get`
@@ -40,10 +35,12 @@ Mobile Programming – Level 2 | Instructor: Dr. Amany | Flutter + Firebase (Aut
 4. Deploy the rules (works on the free Spark plan; needed again whenever `firestore.rules` changes): `firebase use <PROJECT_ID>` then `firebase deploy --only firestore:rules`.
 5. Deploy the backend (needs the **Blaze** plan; usage here stays in the free tier. Add a budget alert):
    `cd functions && npm install && cd .. && firebase deploy --only functions`
-6. Android: add inside `<manifest>` of `android/app/src/main/AndroidManifest.xml`, before `<application`:
+6. AI feature (needs the Blaze plan): create a free key in Google AI Studio, then `firebase functions:secrets:set GEMINI_API_KEY`
+   and redeploy the functions. Optional: set `GEMINI_MODEL` if you want another model.
+7. Android: add inside `<manifest>` of `android/app/src/main/AndroidManifest.xml`, before `<application`:
    `<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>` and `ACCESS_COARSE_LOCATION`.
    iOS: add `NSLocationWhenInUseUsageDescription` to `Info.plist`.
-7. `flutter run` (real phone for GPS; `flutter run -d chrome` also works with browser location).
+8. `flutter run` (real phone for GPS; `flutter run -d chrome` also works with browser location).
    To test teacher + student together use a normal window + an Incognito window, or two devices.
 
 ## Architecture
@@ -72,3 +69,9 @@ Flutter client → Firebase Auth / Firestore / Cloud Functions. The client never
 
 ## Future work (out of scope)
 Push notifications, QR attendance, PDF export, mock-location detection, scheduled auto-close.
+
+## Run the tests
+```
+flutter test
+flutter test --coverage
+```

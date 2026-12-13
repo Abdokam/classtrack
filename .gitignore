@@ -4,3 +4,5 @@ build/
 *.iml
 functions/node_modules/
 .firebase/
+coverage/
+node_modules/
