@@ -50,20 +50,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCRBD-dovpI_s2M-Xt25yF3gknmJceXtJs',
-    appId: '1:830452037875:web:df4c9aff69a6b1d2ee9f86',
-    messagingSenderId: '830452037875',
-    projectId: 'classtrack-f8569',
-    authDomain: 'classtrack-f8569.firebaseapp.com',
-    storageBucket: 'classtrack-f8569.firebasestorage.app',
-    measurementId: 'G-XS83G4LLN3',
+    apiKey: 'AIzaSyBqieGNEppCUAv1J9zcycytY1CQJDQVugo',
+    appId: '1:1039738931613:web:2e862877f448520a9cc774',
+    messagingSenderId: '1039738931613',
+    projectId: 'tracker-1a1a7',
+    authDomain: 'tracker-1a1a7.firebaseapp.com',
+    storageBucket: 'tracker-1a1a7.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBvHeO6eWlTHwPYKuOnT7rsMsXKwgL0wQ8',
-    appId: '1:830452037875:android:a3a27a06efdb8ef0ee9f86',
-    messagingSenderId: '830452037875',
-    projectId: 'classtrack-f8569',
-    storageBucket: 'classtrack-f8569.firebasestorage.app',
+    apiKey: 'AIzaSyCsB_Z2Dik2i8FaC4XZl5_hQcDJIvSZUGk',
+    appId: '1:1039738931613:android:cc0214fcd14cd5939cc774',
+    messagingSenderId: '1039738931613',
+    projectId: 'tracker-1a1a7',
+    storageBucket: 'tracker-1a1a7.firebasestorage.app',
   );
 }

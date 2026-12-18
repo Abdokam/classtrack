@@ -4,7 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:geolocator/geolocator.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/models.dart';
 import 'interfaces.dart';
@@ -49,6 +51,18 @@ String _friendly(Object e) {
     if (e.code == 'unavailable') return 'No internet connection';
     if (e.code == 'permission-denied') return 'You do not have permission to do this';
     return e.message ?? e.code;
+  }
+  if (e is PlatformException) {
+    switch (e.code) {
+      case 'network_error':
+        return 'No internet connection';
+      case 'sign_in_canceled':
+        return 'Google sign-in was canceled';
+      case 'sign_in_failed':
+        return 'Google sign-in failed. Please try again';
+      default:
+        return e.message ?? e.code;
+    }
   }
   return '$e';
 }
@@ -151,12 +165,30 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signInWithGoogle() => _guard(() async {
-        final provider = GoogleAuthProvider();
         if (kIsWeb) {
+          final provider = GoogleAuthProvider();
           await FirebaseAuth.instance.signInWithPopup(provider);
-        } else {
-          await FirebaseAuth.instance.signInWithProvider(provider);
+          return;
         }
+
+        final googleUser = await GoogleSignIn().signIn();
+        if (googleUser == null) {
+          throw const AppException('Google sign-in was canceled');
+        }
+
+        final googleAuth = await googleUser.authentication;
+        final idToken = googleAuth.idToken;
+        if (idToken == null) {
+          throw const AppException(
+            'Google sign-in did not return an ID token. Check the Firebase/Google Sign-In configuration.',
+          );
+        }
+
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: idToken,
+        );
+        await FirebaseAuth.instance.signInWithCredential(credential);
       });
 
   @override
