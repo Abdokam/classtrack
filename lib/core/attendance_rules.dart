@@ -8,13 +8,26 @@ import '../models/models.dart';
 const int sessionSeconds = 120; // a session lasts exactly 2 minutes
 const double earthRadiusMeters = 6371000.0;
 
+// GPS quality rules (client collects; server still makes the final attendance decision).
+// 35m keeps typical phone GPS usable while rejecting clearly weak/indoor-drifting fixes.
+const double maxGpsAccuracyMeters = 35;
+const int minStableGpsSamples = 2;
+const int maxGpsSamples = 6;
+const double gpsStableMaxDeltaMeters = 15;
+const Duration gpsTotalTimeout = Duration(seconds: 20);
+const Duration gpsFixMaxAge = Duration(seconds: 15);
+const Duration gpsMaxFutureSkew = Duration(seconds: 2);
+const Duration gpsMinIndependentSampleInterval = Duration(milliseconds: 500);
+
 /// Distance in meters between two GPS points (Haversine formula).
 double haversineMeters(double lat1, double lng1, double lat2, double lng2) {
   double rad(double d) => d * math.pi / 180;
   final dLat = rad(lat2 - lat1);
   final dLng = rad(lng2 - lng1);
   final a = math.pow(math.sin(dLat / 2), 2) +
-      math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.pow(math.sin(dLng / 2), 2);
+      math.cos(rad(lat1)) *
+          math.cos(rad(lat2)) *
+          math.pow(math.sin(dLng / 2), 2);
   return 2 * earthRadiusMeters * math.asin(math.min(1.0, math.sqrt(a)));
 }
 
@@ -25,11 +38,15 @@ bool isWithinRadius(double distance, double radius) => distance <= radius;
 bool isBorderline(double distance, double radius, double accuracy) =>
     (distance - radius).abs() <= accuracy;
 
-bool isSessionActive({required DateTime now, required DateTime expiry, String status = 'active'}) =>
+bool isSessionActive(
+        {required DateTime now,
+        required DateTime expiry,
+        String status = 'active'}) =>
     status == 'active' && now.isBefore(expiry);
 
 /// Deterministic record id: it makes "one record per student per session" impossible to break.
-String recordId(String sessionID, String studentID) => '${sessionID}_$studentID';
+String recordId(String sessionID, String studentID) =>
+    '${sessionID}_$studentID';
 
 enum AttendanceDecision {
   accepted,
@@ -69,7 +86,8 @@ int quizScore(List<int> answers, List<int> correct) {
   return score;
 }
 
-bool allAnswered(List<int?> answers) => answers.isNotEmpty && answers.every((a) => a != null);
+bool allAnswered(List<int?> answers) =>
+    answers.isNotEmpty && answers.every((a) => a != null);
 
 /// Title shown to the student for a backend reason code.
 String reasonTitle(String reason) {
@@ -86,6 +104,10 @@ String reasonTitle(String reason) {
       return 'Not enrolled';
     case 'no_location':
       return 'Location unavailable';
+    case 'stale_location':
+      return 'GPS reading is too old';
+    case 'poor_location':
+      return 'GPS accuracy is too low';
     case 'mock_location':
       return 'Fake location detected';
     case 'incomplete':
@@ -109,20 +131,24 @@ class SessionSummary {
   final int rejected;
   final int absent;
   final int waiting;
-  const SessionSummary(this.rows, this.present, this.rejected, this.absent, this.waiting);
+  const SessionSummary(
+      this.rows, this.present, this.rejected, this.absent, this.waiting);
   int get total => rows.length;
   double get rate => total == 0 ? 0 : present / total;
 }
 
 /// Combines the class list with the records of one session.
-SessionSummary summarizeSession(List<Enrollment> students, List<AttendanceRecord> records, {required bool expired}) {
+SessionSummary summarizeSession(
+    List<Enrollment> students, List<AttendanceRecord> records,
+    {required bool expired}) {
   final byStudent = {for (final r in records) r.studentID: r};
   final rows = students.map((s) {
     final rec = byStudent[s.studentID];
     return StudentRow(s, rec?.status ?? (expired ? 'absent' : 'waiting'), rec);
   }).toList();
   int count(String k) => rows.where((r) => r.status == k).length;
-  return SessionSummary(rows, count('present'), count('rejected'), count('absent'), count('waiting'));
+  return SessionSummary(rows, count('present'), count('rejected'),
+      count('absent'), count('waiting'));
 }
 
 class AttendanceStats {
@@ -151,7 +177,8 @@ class ReportRow {
   final int rejected;
   final int absent;
   final int percent;
-  const ReportRow(this.name, this.universityID, this.present, this.rejected, this.absent, this.percent);
+  const ReportRow(this.name, this.universityID, this.present, this.rejected,
+      this.absent, this.percent);
 }
 
 /// Per-student totals over the sessions that already finished.
@@ -161,7 +188,8 @@ List<ReportRow> buildReport(
   List<AttendanceRecord> records,
   DateTime now,
 ) {
-  final finished = sessions.where((s) => s.isExpiredAt(now)).map((s) => s.id).toSet();
+  final finished =
+      sessions.where((s) => s.isExpiredAt(now)).map((s) => s.id).toSet();
   final total = finished.length;
   final recs = records.where((r) => finished.contains(r.sessionID)).toList();
   final rows = students.map((st) {
@@ -170,7 +198,8 @@ List<ReportRow> buildReport(
     final rejected = mine.where((r) => r.status == 'rejected').length;
     final absent = math.max(0, total - present - rejected);
     final pct = total == 0 ? 0 : (present * 100 / total).round();
-    return ReportRow(st.studentName, st.universityID, present, rejected, absent, pct);
+    return ReportRow(
+        st.studentName, st.universityID, present, rejected, absent, pct);
   }).toList();
   rows.sort((a, b) => b.percent.compareTo(a.percent));
   return rows;
@@ -180,16 +209,19 @@ List<ReportRow> buildReport(
 String sessionCsv(SessionSummary s) {
   final b = StringBuffer('Name,University ID,Status,Distance (m),Quiz score\n');
   for (final r in s.rows) {
-    b.writeln('"${r.student.studentName}",${r.student.universityID},${r.status},'
+    b.writeln(
+        '"${r.student.studentName}",${r.student.universityID},${r.status},'
         '${r.record?.distance ?? ''},${r.record?.quizScore ?? ''}');
   }
   return b.toString();
 }
 
 String reportCsv(List<ReportRow> rows) {
-  final b = StringBuffer('Name,University ID,Present,Rejected,Absent,Attendance %\n');
+  final b =
+      StringBuffer('Name,University ID,Present,Rejected,Absent,Attendance %\n');
   for (final r in rows) {
-    b.writeln('"${r.name}",${r.universityID},${r.present},${r.rejected},${r.absent},${r.percent}');
+    b.writeln(
+        '"${r.name}",${r.universityID},${r.present},${r.rejected},${r.absent},${r.percent}');
   }
   return b.toString();
 }

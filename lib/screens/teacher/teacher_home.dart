@@ -57,7 +57,7 @@ class _TeacherHomeState extends State<TeacherHome> {
         stream: _vm.classes,
         builder: (context, snap) {
           final list = snap.data ?? [];
-          final ids = list.map((c) => c.id).take(30).toList();
+          final ids = list.map((c) => c.id).toList();
           return ListView(padding: EdgeInsets.zero, children: [
             _Header(vm: _vm, classCount: list.length, classIDs: ids),
             if (snap.hasError)

@@ -182,18 +182,23 @@ class DashboardViewModel extends BaseViewModel {
     update();
   }
 
-  bool _closing = false;
-  String? error;
+  bool closing = false;
+  String? closeError;
 
   /// After expiry the backend marks every enrolled student without a record as absent.
-  Future<void> closeIfNeeded(SessionInfo s, DateTime now) async {
-    if (_closing || s.status == 'closed' || !s.isExpiredAt(now)) return;
-    _closing = true;
+  Future<void> closeIfNeeded(SessionInfo s, DateTime now, {bool force = false}) async {
+    if (closing || s.status == 'closed') return;
+    if (!force && !s.isExpiredAt(now)) return;
+    closing = true;
+    closeError = null;
+    update();
     try {
       await _sessions.closeSession(sessionID);
     } catch (e) {
-      _closing = false;
-      error = errorText(e);
+      closeError = errorText(e);
+      update();
+    } finally {
+      closing = false;
       update();
     }
   }

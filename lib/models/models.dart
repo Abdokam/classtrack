@@ -54,7 +54,8 @@ class AuthStatus {
   const AuthStatus.loggedOut() : this._(AuthKind.loggedOut, null, '', '');
   const AuthStatus.needsProfile({String email = '', String displayName = ''})
       : this._(AuthKind.needsProfile, null, email, displayName);
-  AuthStatus.ready(AppUser user) : this._(AuthKind.ready, user, user.email, user.name);
+  AuthStatus.ready(AppUser user)
+      : this._(AuthKind.ready, user, user.email, user.name);
 }
 
 class ClassInfo {
@@ -133,7 +134,8 @@ class SessionInfo {
   });
 
   bool get isQuiz => mode == 'quiz';
-  bool isActiveAt(DateTime now) => status == 'active' && now.isBefore(expiryTime);
+  bool isActiveAt(DateTime now) =>
+      status == 'active' && now.isBefore(expiryTime);
   bool isExpiredAt(DateTime now) => !now.isBefore(expiryTime);
 
   factory SessionInfo.fromMap(String id, Map<String, dynamic> m) => SessionInfo(
@@ -181,7 +183,8 @@ class AttendanceRecord {
     this.mocked = false,
   });
 
-  factory AttendanceRecord.fromMap(String id, Map<String, dynamic> m) => AttendanceRecord(
+  factory AttendanceRecord.fromMap(String id, Map<String, dynamic> m) =>
+      AttendanceRecord(
         id: id,
         sessionID: '${m['sessionID'] ?? ''}',
         classID: '${m['classID'] ?? ''}',
@@ -193,7 +196,8 @@ class AttendanceRecord {
         timestamp: toDt(m['timestamp']),
         distance: toD(m['distance']),
         status: '${m['status'] ?? 'rejected'}',
-        quizScore: m['quizScore'] == null ? null : (m['quizScore'] as num).toInt(),
+        quizScore:
+            m['quizScore'] == null ? null : (m['quizScore'] as num).toInt(),
         mocked: m['mocked'] == true,
       );
 }
@@ -202,7 +206,8 @@ class QuizQuestion {
   final int index;
   final String text;
   final List<String> options;
-  const QuizQuestion({required this.index, required this.text, required this.options});
+  const QuizQuestion(
+      {required this.index, required this.text, required this.options});
 }
 
 /// A question written (or AI-drafted) by the teacher, before the session starts.
@@ -210,9 +215,11 @@ class QuizDraft {
   final String text;
   final List<String> options;
   final int correctIndex;
-  const QuizDraft({required this.text, required this.options, required this.correctIndex});
+  const QuizDraft(
+      {required this.text, required this.options, required this.correctIndex});
 
-  Map<String, dynamic> toMap() => {'text': text, 'options': options, 'correctIndex': correctIndex};
+  Map<String, dynamic> toMap() =>
+      {'text': text, 'options': options, 'correctIndex': correctIndex};
 
   factory QuizDraft.fromMap(Map<String, dynamic> m) => QuizDraft(
         text: '${m['text'] ?? ''}',
@@ -224,7 +231,8 @@ class QuizDraft {
 /// What the backend answered for one attendance attempt.
 class AttendanceResult {
   final bool accepted;
-  final String reason; // accepted | expired | not_enrolled | already_recorded | no_location | mock_location | outside_area | incomplete
+  final String
+      reason; // accepted | expired | not_enrolled | already_recorded | no_location | mock_location | outside_area | incomplete
   final String message;
   final double? distance;
   final int? score;
@@ -238,7 +246,8 @@ class AttendanceResult {
 
   factory AttendanceResult.fromMap(Map<String, dynamic> m) => AttendanceResult(
         accepted: m['accepted'] == true,
-        reason: '${m['reason'] ?? (m['accepted'] == true ? 'accepted' : 'rejected')}',
+        reason:
+            '${m['reason'] ?? (m['accepted'] == true ? 'accepted' : 'rejected')}',
         message: '${m['message'] ?? ''}',
         distance: toD(m['distance']),
         score: m['score'] == null ? null : (m['score'] as num).toInt(),
@@ -250,10 +259,12 @@ class LocationFix {
   final double longitude;
   final double accuracy; // meters
   final bool isMocked;
+  final DateTime? timestamp;
   const LocationFix({
     required this.latitude,
     required this.longitude,
     this.accuracy = 0,
     this.isMocked = false,
+    this.timestamp,
   });
 }

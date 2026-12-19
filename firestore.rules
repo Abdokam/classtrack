@@ -2,53 +2,158 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() { return request.auth != null; }
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function hasUserDoc() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
     function myRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return hasUserDoc()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : null;
     }
 
+    function isTeacher() {
+      return myRole() == 'teacher';
+    }
+
+    function isStudent() {
+      return myRole() == 'student';
+    }
+
+    function classExists(classID) {
+      return exists(/databases/$(database)/documents/classes/$(classID));
+    }
+
+    function ownsClass(classID) {
+      return signedIn() && classExists(classID)
+        && get(/databases/$(database)/documents/classes/$(classID)).data.teacherID == request.auth.uid;
+    }
+
+    function isEnrolled(classID) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/enrollments/$(classID + '_' + request.auth.uid));
+    }
+
+    function isOwnAttendanceRecordId(recordID) {
+      // Deterministic client-side doc ID: `${sessionID}_${uid}`.
+      // Narrow allowance so a student can listen to their own non-existent record doc.
+      // matches() is a full-string RE2 match, so this requires the ID to end with _<uid>.
+      return signedIn() && recordID.matches('.*_' + request.auth.uid);
+    }
+
+    // ------------------------------------------------------------------ users
+    // App reads/writes only the signed-in user's own profile document.
     match /users/{uid} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.auth.uid == uid
-                    && request.resource.data.role in ['teacher', 'student'];
-      allow update: if signedIn() && request.auth.uid == uid
-                    && request.resource.data.role == resource.data.role;
+      allow get: if isSelf(uid);
+      allow list: if false;
+
+      allow create: if isSelf(uid)
+                    && request.resource.data.role in ['teacher', 'student']
+                    && request.resource.data.email is string
+                    && request.resource.data.name is string;
+
+      // Profile updates keep role/email immutable (client-side profile edit only).
+      allow update: if isSelf(uid)
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.email == resource.data.email;
+
+      allow delete: if false;
     }
 
+    // ---------------------------------------------------------------- classes
+    // NOTE: read is kept for any signed-in user because current Flutter flows
+    // query classes by joinCode (student join) and by joinCode/teacherID (create/check).
+    // Tightening this without changing Flutter/queries would break those flows.
     match /classes/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn() && myRole() == 'teacher'
+      allow get, list: if signedIn();
+
+      allow create: if isTeacher()
                     && request.resource.data.teacherID == request.auth.uid
-                    && request.resource.data.joinCode.matches('[A-Z0-9]{4,12}');
-      allow update, delete: if signedIn() && resource.data.teacherID == request.auth.uid;
+                    && request.resource.data.joinCode is string
+                    && request.resource.data.joinCode.matches('[A-Z0-9]{4,12}')
+                    && request.resource.data.name is string
+                    && request.resource.data.semester is string;
+
+      // Flutter currently does not update/delete classes.
+      // Closed to prevent owner-side tampering (teacherID/joinCode/createdAt) or orphaning.
+      allow update, delete: if false;
     }
 
-    // One document per class ID: creating the same ID twice is impossible (no update rule).
+    // One document per class ID: creating the same ID twice is impossible.
     match /class_codes/{code} {
-      allow read: if signedIn();
-      allow create: if signedIn() && myRole() == 'teacher'
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if isTeacher()
                     && request.resource.data.teacherID == request.auth.uid
+                    && request.resource.data.classID is string
                     && code.matches('[A-Z0-9]{4,12}');
+
+      allow update, delete: if false;
     }
 
+    // ------------------------------------------------------------ enrollments
+    // Student can read own enrollment(s). Teacher can read enrollments for classes they own.
     match /enrollments/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn() && myRole() == 'student'
+      allow get: if signedIn() && (
+        resource.data.studentID == request.auth.uid
+        || ownsClass(resource.data.classID)
+      );
+
+      allow list: if signedIn() && (
+        resource.data.studentID == request.auth.uid
+        || ownsClass(resource.data.classID)
+      );
+
+      allow create: if isStudent()
                     && request.resource.data.studentID == request.auth.uid
-                    && id == request.resource.data.classID + '_' + request.auth.uid;
-      allow update: if signedIn() && resource.data.studentID == request.auth.uid
+                    && request.resource.data.classID is string
+                    && request.resource.data.className is string
+                    && request.resource.data.studentName is string
+                    && id == request.resource.data.classID + '_' + request.auth.uid
+                    && classExists(request.resource.data.classID);
+
+      // Student may sync their own name/universityID copy; identity/link fields immutable.
+      allow update: if signedIn()
+                    && resource.data.studentID == request.auth.uid
                     && request.resource.data.studentID == resource.data.studentID
-                    && request.resource.data.classID == resource.data.classID;
+                    && request.resource.data.classID == resource.data.classID
+                    && request.resource.data.className == resource.data.className
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['studentName', 'universityID']);
+
       allow delete: if signedIn() && resource.data.studentID == request.auth.uid;
     }
 
-    // Sessions + questions are created ONLY by the Cloud Function (server time, exact 2 min).
-    match /attendance_sessions/{id} {
-      allow read: if signedIn();
-      allow write: if false;
+    // ----------------------------------------------------- attendance sessions
+    // Sessions/questions are created and managed ONLY by the Cloudflare Worker (Admin/REST).
+    match /attendance_sessions/{sessionId} {
+      allow get: if signedIn() && (
+        resource.data.teacherID == request.auth.uid
+        || isEnrolled(resource.data.classID)
+      );
+
+      allow list: if signedIn() && (
+        resource.data.teacherID == request.auth.uid
+        || isEnrolled(resource.data.classID)
+      );
+
+      allow create, update, delete: if false;
+
       match /questions/{q} {
-        allow read: if signedIn();
-        allow write: if false;
+        allow get, list: if signedIn() && (
+          get(/databases/$(database)/documents/attendance_sessions/$(sessionId)).data.teacherID == request.auth.uid
+          || isEnrolled(get(/databases/$(database)/documents/attendance_sessions/$(sessionId)).data.classID)
+        );
+        allow create, update, delete: if false;
       }
     }
 
@@ -57,12 +162,23 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Attendance records are written ONLY by the Cloud Function (backend validation).
+    // ------------------------------------------------------ attendance records
+    // Attendance records are written ONLY by the Cloudflare Worker (Admin/REST).
     match /attendance_records/{id} {
-      allow read: if signedIn() && (resource == null
-                    || resource.data.studentID == request.auth.uid
-                    || resource.data.teacherID == request.auth.uid);
-      allow write: if false;
+      // get: allow owner/teacher on existing docs; allow only own-id non-existent doc
+      // so watchMyRecord() can listen before the record is created.
+      allow get: if signedIn() && (
+        (resource != null && (resource.data.studentID == request.auth.uid || resource.data.teacherID == request.auth.uid))
+        || (resource == null && isOwnAttendanceRecordId(id))
+      );
+
+      // list: query must be constrained by studentID (student) or teacherID (teacher).
+      allow list: if signedIn() && (
+        resource.data.studentID == request.auth.uid
+        || resource.data.teacherID == request.auth.uid
+      );
+
+      allow create, update, delete: if false;
     }
   }
 }

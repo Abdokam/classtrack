@@ -9,14 +9,19 @@ class StudentHomeViewModel extends BaseViewModel {
   final SessionRepository _sessions;
   final AttendanceRepository _attendance;
 
-  late final Stream<List<Enrollment>> enrollments = _classes.watchMyEnrollments().asBroadcastStream();
+  late final Stream<List<Enrollment>> enrollments =
+      _classes.watchMyEnrollments().asBroadcastStream();
   late final Stream<AppUser?> user = _classes.watchUser().asBroadcastStream();
-  late final Stream<List<AttendanceRecord>> records = _attendance.watchMyRecords().asBroadcastStream();
+  late final Stream<List<AttendanceRecord>> records =
+      _attendance.watchMyRecords().asBroadcastStream();
   final _sessionStreams = <String, Stream<List<SessionInfo>>>{};
 
   /// Sessions of my classes. Every enrolled student SEES a session, wherever he is.
-  Stream<List<SessionInfo>> sessionsFor(List<String> classIDs) => _sessionStreams.putIfAbsent(
-      classIDs.join(','), () => _sessions.watchSessionsForClasses(classIDs).asBroadcastStream());
+  Stream<List<SessionInfo>> sessionsFor(List<String> classIDs) =>
+      _sessionStreams.putIfAbsent(
+          classIDs.join(','),
+          () =>
+              _sessions.watchSessionsForClasses(classIDs).asBroadcastStream());
 
   /// Only the sessions that can still accept attendance.
   List<SessionInfo> activeOnly(List<SessionInfo> all, DateTime now) =>
@@ -51,13 +56,20 @@ class PunchInViewModel extends BaseViewModel {
   AttendanceResult? result;
   String? error;
   bool expired = false;
-  int shakeCount = 0; // increases on every rejection (drives the shake animation)
+  int shakeCount =
+      0; // increases on every rejection (drives the shake animation)
 
-  late final Stream<AttendanceRecord?> myRecord = _attendance.watchMyRecord(session.id).asBroadcastStream();
+  late final Stream<AttendanceRecord?> myRecord =
+      _attendance.watchMyRecord(session.id).asBroadcastStream();
 
-  bool get busy => status == PunchStatus.locating || status == PunchStatus.submitting;
-  bool get insideArea => distance != null && isWithinRadius(distance!, session.radius);
-  bool get borderline => distance != null && fix != null && isBorderline(distance!, session.radius, fix!.accuracy);
+  bool get busy =>
+      status == PunchStatus.locating || status == PunchStatus.submitting;
+  bool get insideArea =>
+      distance != null && isWithinRadius(distance!, session.radius);
+  bool get borderline =>
+      distance != null &&
+      fix != null &&
+      isBorderline(distance!, session.radius, fix!.accuracy);
 
   void markExpired() {
     expired = true;
@@ -66,7 +78,8 @@ class PunchInViewModel extends BaseViewModel {
 
   void _measure(LocationFix f) {
     fix = f;
-    distance = haversineMeters(f.latitude, f.longitude, session.latitude, session.longitude);
+    distance = haversineMeters(
+        f.latitude, f.longitude, session.latitude, session.longitude);
   }
 
   /// Shows the distance to the teacher before the student taps PUNCH IN.
@@ -78,6 +91,9 @@ class PunchInViewModel extends BaseViewModel {
     try {
       _measure(await _location.current());
     } catch (e) {
+      // Clear stale distance/accuracy so an old reading is never shown as current.
+      fix = null;
+      distance = null;
       error = errorText(e);
     }
     status = PunchStatus.idle;
@@ -90,7 +106,10 @@ class PunchInViewModel extends BaseViewModel {
     error = null;
     if (expired || !session.isActiveAt(DateTime.now())) {
       expired = true;
-      result = const AttendanceResult(accepted: false, reason: 'expired', message: 'The session has expired');
+      result = const AttendanceResult(
+          accepted: false,
+          reason: 'expired',
+          message: 'The session has expired');
       status = PunchStatus.rejected;
       shakeCount++;
       update();
@@ -99,15 +118,21 @@ class PunchInViewModel extends BaseViewModel {
     status = PunchStatus.locating;
     update();
     try {
-      final f = await _location.current();
-      _measure(f);
+      final LocationFix f;
+      try {
+        f = await _location.current();
+        _measure(f);
+      } catch (e) {
+        // Clear stale distance/accuracy so an old reading is never shown as current.
+        fix = null;
+        distance = null;
+        rethrow;
+      }
       status = PunchStatus.submitting;
       update();
-      final res = await _attendance.submit(
+      final res = await _attendance.submitFix(
         sessionID: session.id,
-        latitude: f.latitude,
-        longitude: f.longitude,
-        mocked: f.isMocked,
+        fix: f,
       );
       result = res;
       if (res.distance != null) distance = res.distance;
@@ -186,11 +211,9 @@ class QuizViewModel extends BaseViewModel {
     update();
     try {
       final f = await _location.current();
-      result = await _attendance.submit(
+      result = await _attendance.submitFix(
         sessionID: session.id,
-        latitude: f.latitude,
-        longitude: f.longitude,
-        mocked: f.isMocked,
+        fix: f,
         answers: answers.map((a) => a!).toList(),
       );
     } catch (e) {
@@ -204,7 +227,8 @@ class QuizViewModel extends BaseViewModel {
 class HistoryViewModel extends BaseViewModel {
   HistoryViewModel(this._attendance);
   final AttendanceRepository _attendance;
-  late final Stream<List<AttendanceRecord>> records = _attendance.watchMyRecords().asBroadcastStream();
+  late final Stream<List<AttendanceRecord>> records =
+      _attendance.watchMyRecords().asBroadcastStream();
 }
 
 class ProfileViewModel extends BaseViewModel {
@@ -215,10 +239,14 @@ class ProfileViewModel extends BaseViewModel {
   final AuthRepository _auth;
 
   late final Stream<AppUser?> user = _classes.watchUser().asBroadcastStream();
-  late final Stream<List<ClassInfo>> teacherClasses = _classes.watchTeacherClasses().asBroadcastStream();
-  late final Stream<List<SessionInfo>> teacherSessions = _sessions.watchTeacherSessions().asBroadcastStream();
-  late final Stream<List<Enrollment>> enrollments = _classes.watchMyEnrollments().asBroadcastStream();
-  late final Stream<List<AttendanceRecord>> records = _attendance.watchMyRecords().asBroadcastStream();
+  late final Stream<List<ClassInfo>> teacherClasses =
+      _classes.watchTeacherClasses().asBroadcastStream();
+  late final Stream<List<SessionInfo>> teacherSessions =
+      _sessions.watchTeacherSessions().asBroadcastStream();
+  late final Stream<List<Enrollment>> enrollments =
+      _classes.watchMyEnrollments().asBroadcastStream();
+  late final Stream<List<AttendanceRecord>> records =
+      _attendance.watchMyRecords().asBroadcastStream();
 
   bool busy = false;
   bool get canChangePassword => _auth.hasPasswordProvider;
@@ -227,11 +255,13 @@ class ProfileViewModel extends BaseViewModel {
   /// Returns null on success or the error text.
   Future<String?> save(String name, String? studentID) async {
     if (name.trim().isEmpty) return 'Name cannot be empty';
-    if (studentID != null && studentID.trim().isEmpty) return 'Student ID cannot be empty';
+    if (studentID != null && studentID.trim().isEmpty)
+      return 'Student ID cannot be empty';
     busy = true;
     update();
     try {
-      await _classes.updateProfile(name: name.trim(), studentID: studentID?.trim());
+      await _classes.updateProfile(
+          name: name.trim(), studentID: studentID?.trim());
       return null;
     } catch (e) {
       return errorText(e);

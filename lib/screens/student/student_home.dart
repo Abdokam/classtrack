@@ -73,7 +73,7 @@ class _StudentHomeState extends State<StudentHome> {
         stream: _vm.enrollments,
         builder: (context, snap) {
           final classes = snap.data ?? [];
-          final ids = classes.map((c) => c.classID).take(30).toList();
+          final ids = classes.map((c) => c.classID).toList();
           return ListView(padding: EdgeInsets.zero, children: [
             _Header(vm: _vm),
             Padding(

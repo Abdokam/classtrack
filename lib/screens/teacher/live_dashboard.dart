@@ -130,6 +130,39 @@ class _LiveDashboardState extends State<LiveDashboard> {
               const SizedBox(height: 6),
               Text('${summary.present} of ${summary.total} students present',
                   style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+              if (s.status == 'active') ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _vm.closing
+                        ? null
+                        : () async {
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('Close session now?'),
+                                content: const Text('Students who did not submit will be marked absent.'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Close')),
+                                ],
+                              ),
+                            );
+                            if (ok == true) await _vm.closeIfNeeded(s, DateTime.now(), force: true);
+                          },
+                    icon: _vm.closing
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.stop_circle_outlined),
+                    label: Text(_vm.closing ? 'Closing...' : 'Close session now'),
+                  ),
+                ),
+              ],
+              if (_vm.closeError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_vm.closeError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                ),
             ]),
           ),
         ),

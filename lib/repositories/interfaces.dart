@@ -18,7 +18,8 @@ abstract class AuthRepository {
     String studentID = '',
   });
   Future<void> signInWithGoogle();
-  Future<void> createProfile({required String name, required String role, String studentID = ''});
+  Future<void> createProfile(
+      {required String name, required String role, String studentID = ''});
   Future<void> sendPasswordReset(String email);
   Future<void> signOut();
 }
@@ -63,6 +64,41 @@ abstract class AttendanceRepository {
     required bool mocked,
     List<int>? answers,
   });
+}
+
+abstract class FreshLocationAttendanceRepository {
+  Future<AttendanceResult> submitWithLocation({
+    required String sessionID,
+    required LocationFix fix,
+    List<int>? answers,
+  });
+}
+
+extension AttendanceLocationSubmit on AttendanceRepository {
+  Future<AttendanceResult> submitFix({
+    required String sessionID,
+    required LocationFix fix,
+    List<int>? answers,
+  }) {
+    final repository = this;
+    if (repository is FreshLocationAttendanceRepository &&
+        fix.timestamp != null) {
+      return (repository as FreshLocationAttendanceRepository)
+          .submitWithLocation(
+        sessionID: sessionID,
+        fix: fix,
+        answers: answers,
+      );
+    }
+    // Preserve compatibility with existing fake repositories and older data sources.
+    return submit(
+      sessionID: sessionID,
+      latitude: fix.latitude,
+      longitude: fix.longitude,
+      mocked: fix.isMocked,
+      answers: answers,
+    );
+  }
 }
 
 abstract class LocationRepository {

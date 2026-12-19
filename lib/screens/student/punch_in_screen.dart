@@ -146,7 +146,11 @@ class _PunchInScreenState extends State<PunchInScreen> {
           Flexible(
             child: Text(
               d == null
-                  ? (_vm.status == PunchStatus.locating ? 'Finding your location...' : 'Location not available yet')
+                  ? (_vm.status == PunchStatus.locating
+                      ? 'Getting a stable GPS location...'
+                      : (_vm.error != null
+                          ? 'GPS location unavailable. Tap refresh to retry.'
+                          : 'Location not available yet. Tap refresh.'))
                   : 'Distance to teacher: ${d.round()} m'
                       '${accuracy > 0 ? '  (GPS ±${accuracy.round()} m)' : ''}',
               style: TextStyle(color: color, fontWeight: FontWeight.w700),
