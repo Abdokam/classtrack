@@ -4,7 +4,8 @@ import { requireAuthRole } from '../lib/authz';
 import { batchGet, beginTransaction, commitWrites, getDocument, rollback } from '../lib/firestore';
 import { asObject, asString, asNumber, distanceMeters } from '../lib/utils';
 
-const MAX_GPS_ACCURACY_METERS = 35;
+// 120m works indoors on a phone and still rejects broken fixes.
+const MAX_GPS_ACCURACY_METERS = 120;
 const MAX_GPS_FIX_AGE_MS = 15_000;
 const MAX_GPS_FUTURE_SKEW_MS = 2_000;
 

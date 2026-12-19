@@ -740,6 +740,10 @@ class GeolocatorLocationRepository implements LocationRepository {
     var bestReportedAccuracy = double.infinity;
     DateTime? lastAcceptedTimestamp;
     StreamSubscription<Position>? subscription;
+    // A browser has no GPS: Chrome derives the position from Wi-Fi/IP and is
+    // routinely 50-200m off, so the phone limits would reject every reading.
+    final maxAccuracy = kIsWeb ? maxGpsAccuracyMetersWeb : maxGpsAccuracyMeters;
+    final requiredSamples = kIsWeb ? 1 : minStableGpsSamples;
     final completer = Completer<LocationFix>();
 
     void finish({LocationFix? fix, AppException? error}) {
@@ -782,9 +786,7 @@ class GeolocatorLocationRepository implements LocationRepository {
             staleCount++;
             return;
           }
-          if (!accuracy.isFinite ||
-              accuracy <= 0 ||
-              accuracy > maxGpsAccuracyMeters) {
+          if (!accuracy.isFinite || accuracy <= 0 || accuracy > maxAccuracy) {
             if (accuracy.isFinite && accuracy > 0) {
               if (accuracy < bestReportedAccuracy) {
                 bestReportedAccuracy = accuracy;
@@ -822,7 +824,12 @@ class GeolocatorLocationRepository implements LocationRepository {
           );
           good.add(_GpsSample(fix: fix, timestamp: timestamp));
 
-          if (good.length >= minStableGpsSamples) {
+          if (requiredSamples <= 1) {
+            finish(fix: fix);
+            return;
+          }
+
+          if (good.length >= requiredSamples) {
             final current = good.last;
             for (var i = 0; i < good.length - 1; i++) {
               final previous = good[i];
@@ -868,8 +875,8 @@ class GeolocatorLocationRepository implements LocationRepository {
         gpsTotalTimeout,
         onTimeout: () {
           if (received == 0) {
-            throw const AppException(
-              'No GPS reading arrived within 20 seconds. Check location services, move near an open area, and retry.',
+            throw AppException(
+              'No GPS reading arrived within ${gpsTotalTimeout.inSeconds} seconds. Check location services, move near an open area, and retry.',
             );
           }
           if (staleCount > 0 && good.isEmpty && weakCount == 0) {
@@ -882,7 +889,7 @@ class GeolocatorLocationRepository implements LocationRepository {
                 ? ' Best reading was ±${bestReportedAccuracy.round()} m.'
                 : '';
             throw AppException(
-              'GPS accuracy stayed above ${maxGpsAccuracyMeters.round()} m.$bestFixText Move to an open area and retry.',
+              'GPS accuracy stayed above ${maxAccuracy.round()} m.$bestFixText Move to an open area and retry.',
             );
           }
           if (good.isNotEmpty) {
@@ -1040,8 +1047,8 @@ class GeolocatorLocationRepository implements LocationRepository {
     }
 
     if (received == 0 && timeouts > 0) {
-      throw const AppException(
-        'Android did not return a GPS fix within 20 seconds. Keep Location on, enable Wi-Fi/Google Location Accuracy, and retry outdoors.',
+      throw AppException(
+        'Android did not return a GPS fix within ${gpsTotalTimeout.inSeconds} seconds. Keep Location on, enable Wi-Fi/Google Location Accuracy, and retry outdoors.',
       );
     }
     if (staleCount > 0 && good.isEmpty && weakCount == 0) {
