@@ -97,7 +97,9 @@ extension AttendanceLocationSubmit on AttendanceRepository {
       sessionID: sessionID,
       latitude: fix.latitude,
       longitude: fix.longitude,
+      accuracy: fix.accuracy,
       mocked: fix.isMocked,
+      fixTimestamp: fix.timestamp,
       answers: answers,
     );
   }

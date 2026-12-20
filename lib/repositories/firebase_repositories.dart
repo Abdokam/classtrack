@@ -643,40 +643,6 @@ class FirebaseAttendanceRepository
         answers: answers,
       );
 
-  Future<AttendanceResult> _submitAttendance({
-    required String sessionID,
-    required double latitude,
-    required double longitude,
-    required double accuracy,
-    required bool mocked,
-    DateTime? fixTimestamp,
-    List<int>? answers,
-  }) async {
-    return _submitAttendance(
-      sessionID: sessionID,
-      latitude: latitude,
-      longitude: longitude,
-      accuracy: 0,
-      mocked: mocked,
-      answers: answers,
-    );
-  }
-
-  @override
-  Future<AttendanceResult> submitWithLocation({
-    required String sessionID,
-    required LocationFix fix,
-    List<int>? answers,
-  }) =>
-      _submitAttendance(
-        sessionID: sessionID,
-        latitude: fix.latitude,
-        longitude: fix.longitude,
-        accuracy: fix.accuracy,
-        mocked: fix.isMocked,
-        fixTimestamp: fix.timestamp,
-        answers: answers,
-      );
 
   Future<AttendanceResult> _submitAttendance({
     required String sessionID,
