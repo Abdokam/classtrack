@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../app_settings.dart';
 
 import '../core/validators.dart';
 import '../repositories/interfaces.dart';
@@ -57,9 +58,9 @@ class _AuthScreenState extends State<AuthScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Reset password', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(AppSettings.text('Reset password'), style: TextStyle(fontWeight: FontWeight.w800)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Enter your account email and we will send you a reset link.'),
+          Text(AppSettings.text('Enter your account email and we will send you a reset link.')),
           const SizedBox(height: 14),
           AppField(
             controller: ctrl,
@@ -69,8 +70,8 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Send link')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppSettings.text('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppSettings.text('Send link'))),
         ],
       ),
     );
@@ -106,15 +107,15 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          const FadeSlideIn(
+          FadeSlideIn(
             index: 1,
-            child: Text('ClassTrack',
+            child: Text(AppSettings.text('ClassTrack'),
                 style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
           ),
           const SizedBox(height: 4),
           FadeSlideIn(
             index: 2,
-            child: Text('Smart attendance, verified by location',
+            child: Text(AppSettings.text('Smart attendance, verified by location'),
                 style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 14)),
           ),
         ]),
@@ -160,13 +161,13 @@ class _AuthScreenState extends State<AuthScreen> {
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 250),
         child: Text(
-          _login ? 'Welcome back' : 'Create your account',
+          _login ? AppSettings.text('Welcome back') : AppSettings.text('Create your account'),
           key: ValueKey(_login),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
         ),
       ),
       const SizedBox(height: 4),
-      Text(_login ? 'Sign in to continue' : 'Pick your role and fill in your details',
+      Text(_login ? AppSettings.text('Sign in to continue') : AppSettings.text('Pick your role and fill in your details'),
           style: TextStyle(color: Theme.of(context).hintColor)),
       const SizedBox(height: 18),
       AnimatedSize(
@@ -180,7 +181,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 14),
                 AppField(
                   controller: _name,
-                  label: 'Full name',
+                  label: AppSettings.text('Full name'),
                   icon: Icons.person_rounded,
                   validator: (v) => validateRequired(v, 'Enter your name'),
                 ),
@@ -188,7 +189,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 if (_role == 'student') ...[
                   AppField(
                     controller: _sid,
-                    label: 'Student ID',
+                    label: AppSettings.text('Student ID'),
                     icon: Icons.badge_rounded,
                     validator: (v) => validateRequired(v, 'Enter your student ID'),
                   ),
@@ -198,7 +199,7 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
       AppField(
         controller: _email,
-        label: 'Email',
+        label: AppSettings.text('Email'),
         icon: Icons.email_rounded,
         keyboardType: TextInputType.emailAddress,
         validator: validateEmail,
@@ -206,7 +207,7 @@ class _AuthScreenState extends State<AuthScreen> {
       const SizedBox(height: 14),
       AppField(
         controller: _pass,
-        label: 'Password',
+        label: AppSettings.text('Password'),
         icon: Icons.lock_rounded,
         obscure: _hidePass,
         suffix: IconButton(
@@ -220,26 +221,26 @@ class _AuthScreenState extends State<AuthScreen> {
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: busy ? null : _forgot,
-            child: const Text('Forgot password?', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: Text(AppSettings.text('Forgot password?'), style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         )
       else
         const SizedBox(height: 14),
       GradientButton(
-        label: _login ? 'LOGIN' : 'CREATE ACCOUNT',
+        label: _login ? AppSettings.text('LOGIN') : AppSettings.text('CREATE ACCOUNT'),
         icon: _login ? Icons.login_rounded : Icons.person_add_alt_1_rounded,
         loading: busy,
         onPressed: _submit,
       ),
       TextButton(
         onPressed: () => setState(() => _login = !_login),
-        child: Text(_login ? "Don't have an account? Register" : 'Already have an account? Login'),
+        child: Text(_login ? AppSettings.text("Don't have an account? Register") : AppSettings.text('Already have an account? Login')),
       ),
       Row(children: [
         const Expanded(child: Divider()),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Text('or', style: TextStyle(color: Theme.of(context).hintColor)),
+          child: Text(AppSettings.text('or'), style: TextStyle(color: Theme.of(context).hintColor)),
         ),
         const Expanded(child: Divider()),
       ]),
@@ -247,14 +248,32 @@ class _AuthScreenState extends State<AuthScreen> {
       OutlinedButton.icon(
         onPressed: busy ? null : () async => _show(await _vm.google()),
         icon: const Icon(Icons.g_mobiledata_rounded, size: 30),
-        label: const Text('Continue with Google'),
+        label: Text(AppSettings.text('Continue with Google')),
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(48),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
+      Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 8),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          IconButton(
+            tooltip: AppSettings.text('Switch appearance'),
+            onPressed: () => AppSettings.themeMode.value =
+                AppSettings.themeMode.value == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark,
+            icon: Icon(AppSettings.themeMode.value == ThemeMode.dark
+                ? Icons.light_mode_rounded
+                : Icons.dark_mode_rounded),
+          ),
+          TextButton.icon(
+            onPressed: () => AppSettings.language.value = AppSettings.isArabic ? 'en' : 'ar',
+            icon: const Icon(Icons.language_rounded),
+            label: Text(AppSettings.text(AppSettings.isArabic ? 'English' : 'Arabic')),
+          ),
+        ]),
+      ),
       const SizedBox(height: 14),
-      Text('Quick demo login',
+      Text(AppSettings.text('Quick demo login'),
           textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
       const SizedBox(height: 8),
       Row(children: [
@@ -262,7 +281,7 @@ class _AuthScreenState extends State<AuthScreen> {
           child: FilledButton.tonalIcon(
             onPressed: busy ? null : () async => _show(await _vm.demo('teacher')),
             icon: const Icon(Icons.co_present_rounded),
-            label: const Text('Teacher'),
+            label: Text(AppSettings.text('Teacher')),
           ),
         ),
         const SizedBox(width: 12),
@@ -270,7 +289,7 @@ class _AuthScreenState extends State<AuthScreen> {
           child: FilledButton.tonalIcon(
             onPressed: busy ? null : () async => _show(await _vm.demo('student')),
             icon: const Icon(Icons.school_rounded),
-            label: const Text('Student'),
+            label: Text(AppSettings.text('Student')),
           ),
         ),
       ]),

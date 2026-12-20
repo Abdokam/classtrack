@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app_settings.dart';
 
 import '../../core/attendance_rules.dart';
 import '../../models/models.dart';
@@ -39,7 +40,7 @@ class _StudentHomeState extends State<StudentHome> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Join a class', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(AppSettings.text('Join a class'), style: TextStyle(fontWeight: FontWeight.w800)),
         content: AppField(
           controller: code,
           label: 'Class ID',
@@ -48,8 +49,8 @@ class _StudentHomeState extends State<StudentHome> {
           style: const TextStyle(letterSpacing: 4, fontWeight: FontWeight.w800, fontSize: 18),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Join')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppSettings.text('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppSettings.text('Join'))),
         ],
       ),
     );
@@ -67,7 +68,7 @@ class _StudentHomeState extends State<StudentHome> {
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.navyDark,
         icon: const Icon(Icons.group_add_rounded),
-        label: const Text('Join class', style: TextStyle(fontWeight: FontWeight.w800)),
+        label: Text(AppSettings.text('Join class'), style: TextStyle(fontWeight: FontWeight.w800)),
       ),
       body: StreamBuilder<List<Enrollment>>(
         stream: _vm.enrollments,
@@ -171,16 +172,16 @@ class _Header extends StatelessWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('My attendance',
+                      Text(AppSettings.text('My attendance'),
                           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
                       const SizedBox(height: 2),
-                      Text('Present in ${stats.present} of ${stats.total} sessions',
+                      Text('${AppSettings.text('Present in')} ${stats.present} ${AppSettings.text('of')} ${stats.total} ${AppSettings.text('sessions')}',
                           style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 13)),
                       const SizedBox(height: 6),
                       Row(children: [
                         const Icon(Icons.local_fire_department_rounded, size: 16, color: AppColors.accent),
                         const SizedBox(width: 4),
-                        Text('${stats.streak} in a row', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                        Text('${stats.streak} ${AppSettings.text('in a row')}', style: const TextStyle(color: Colors.white, fontSize: 12)),
                       ]),
                     ]),
                   ),
@@ -259,10 +260,10 @@ class _SessionsState extends State<_Sessions> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              Text('${modeLabel(s.mode)} • radius ${s.radius.round()} m',
+              Text('${AppSettings.text(modeLabel(s.mode))} • ${AppSettings.text('Radius')} ${s.radius.round()} m',
                   style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
               const SizedBox(height: 2),
-              Text(s.isQuiz ? 'Tap to start the quiz' : 'Tap to punch in',
+              Text(AppSettings.text(s.isQuiz ? 'Tap to start the quiz' : 'Tap to punch in'),
                   style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w700, fontSize: 13)),
             ]),
           ),
@@ -294,9 +295,9 @@ class _ActiveBanner extends StatelessWidget {
       child: Row(children: [
         const PulseDot(size: 8),
         const SizedBox(width: 6),
-        const Text('Session Active', style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w800)),
+        Text(AppSettings.text('Session Active'), style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w800)),
         const Spacer(),
-        Text(count == 1 ? '1 session' : '$count sessions', style: const TextStyle(color: AppColors.green)),
+              Text(count == 1 ? '1 ${AppSettings.text('session')}' : '$count ${AppSettings.text('sessions')}', style: const TextStyle(color: AppColors.green)),
       ]),
     );
   }

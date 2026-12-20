@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app_settings.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/validators.dart';
@@ -9,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/ui.dart';
 import '../profile_screen.dart';
 import 'class_screen.dart';
+import 'class_report_screen.dart';
 
 class TeacherHome extends StatefulWidget {
   final TeacherHomeViewModel? vm;
@@ -20,6 +22,7 @@ class TeacherHome extends StatefulWidget {
 
 class _TeacherHomeState extends State<TeacherHome> {
   late final TeacherHomeViewModel _vm = widget.vm ?? _make();
+  int _navIndex = 0;
 
   TeacherHomeViewModel _make() {
     final d = AppDeps.current;
@@ -43,15 +46,66 @@ class _TeacherHomeState extends State<TeacherHome> {
     showMsg(context, err ?? 'Class created', error: err != null);
   }
 
+  Future<void> _openAttendance() async {
+    final classes = await _vm.classes.first;
+    if (!mounted) return;
+    if (classes.isEmpty) {
+      showMsg(context, AppSettings.text('Create a class first'));
+      return;
+    }
+    final selected = await showModalBottomSheet<ClassInfo>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Text(AppSettings.text('Choose a class'),
+                  style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            ),
+            for (final info in classes)
+              ListTile(
+                leading: const Icon(Icons.fact_check_rounded, color: AppColors.primary),
+                title: Text(info.name),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.pop(ctx, info),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    Navigator.push(context, slideRoute(ClassReportScreen(classID: selected.id, className: selected.name)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createClass,
-        backgroundColor: AppColors.accent,
-        foregroundColor: AppColors.navyDark,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New class', style: TextStyle(fontWeight: FontWeight.w800)),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _navIndex,
+        backgroundColor: Theme.of(context).cardColor,
+        indicatorColor: AppColors.accent.withAlpha(48),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_rounded),
+            label: AppSettings.text('Home'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.add_circle_rounded),
+            label: AppSettings.text('New Class'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.fact_check_rounded),
+            label: AppSettings.text('Attendance'),
+          ),
+        ],
+        onDestinationSelected: (index) {
+          setState(() => _navIndex = index);
+          if (index == 1) _createClass();
+          if (index == 2) _openAttendance();
+        },
       ),
       body: StreamBuilder<List<ClassInfo>>(
         stream: _vm.classes,
@@ -104,12 +158,12 @@ class _Header extends StatelessWidget {
           onProfile: openProfile,
           actions: [
             IconButton(
-              tooltip: 'Profile',
+              tooltip: AppSettings.text('Profile'),
               icon: const Icon(Icons.person_rounded, color: Colors.white),
               onPressed: openProfile,
             ),
             IconButton(
-              tooltip: 'Logout',
+              tooltip: AppSettings.text('Logout'),
               icon: const Icon(Icons.logout_rounded, color: Colors.white),
               onPressed: vm.signOut,
             ),
@@ -152,7 +206,7 @@ class _MiniStat extends StatelessWidget {
         Icon(icon, color: Colors.white, size: 20),
         const SizedBox(height: 4),
         AnimatedNumber(value, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-        Text(label, style: TextStyle(color: Colors.white.withAlpha(210), fontSize: 12)),
+        Text(AppSettings.text(label), style: TextStyle(color: Colors.white.withAlpha(210), fontSize: 12)),
       ]),
     );
   }
@@ -216,7 +270,7 @@ class _CreateClassDialogState extends State<_CreateClassDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text('New class', style: TextStyle(fontWeight: FontWeight.w800)),
+      title: Text(AppSettings.text('New class'), style: TextStyle(fontWeight: FontWeight.w800)),
       content: SingleChildScrollView(
         child: Form(
           key: _form,
@@ -247,7 +301,7 @@ class _CreateClassDialogState extends State<_CreateClassDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(AppSettings.text('Cancel'))),
         FilledButton(
           onPressed: () {
             if (!_form.currentState!.validate()) return;
@@ -257,7 +311,7 @@ class _CreateClassDialogState extends State<_CreateClassDialog> {
               'code': _code.text.trim().toUpperCase(),
             });
           },
-          child: const Text('Create'),
+          child: Text(AppSettings.text('Create')),
         ),
       ],
     );

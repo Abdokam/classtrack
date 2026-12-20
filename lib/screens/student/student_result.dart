@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app_settings.dart';
 import '../../core/attendance_rules.dart';
 import '../../models/models.dart';
 import '../../widgets/ui.dart';
@@ -39,12 +40,12 @@ class ResultCard extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         FadeSlideIn(
-          child: Text(reasonTitle(result.reason),
+          child: Text(AppSettings.text(reasonTitle(result.reason)),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: color, fontWeight: FontWeight.w800)),
         ),
         const SizedBox(height: 8),
-        FadeSlideIn(index: 1, child: Text(result.message, textAlign: TextAlign.center)),
+        FadeSlideIn(index: 1, child: Text(AppSettings.text(result.message), textAlign: TextAlign.center)),
         const SizedBox(height: 16),
         FadeSlideIn(
           index: 2,
@@ -72,7 +73,7 @@ class _Pill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 16, color: color),
           const SizedBox(width: 6),
-          Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+          Text(AppSettings.text(text), style: TextStyle(color: color, fontWeight: FontWeight.w700)),
         ]),
       );
 }

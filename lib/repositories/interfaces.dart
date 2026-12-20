@@ -61,7 +61,9 @@ abstract class AttendanceRepository {
     required String sessionID,
     required double latitude,
     required double longitude,
+    required double accuracy,
     required bool mocked,
+    DateTime? fixTimestamp,
     List<int>? answers,
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app_settings.dart';
 
 import '../../models/models.dart';
 import '../../repositories/interfaces.dart';
@@ -73,12 +74,12 @@ class _PunchInScreenState extends State<PunchInScreen> {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       FadeSlideIn(
         child: Text(
-          done ? 'All set!' : (_vm.expired ? 'Session ended' : 'Tap to punch in'),
+          AppSettings.text(done ? 'All set!' : (_vm.expired ? 'Session ended' : 'Tap to punch in')),
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
         ),
       ),
       const SizedBox(height: 6),
-      Text('Allowed radius: ${s.radius.round()} m', style: TextStyle(color: Theme.of(context).hintColor)),
+      Text('${AppSettings.text('Allowed radius:')} ${s.radius.round()} m', style: TextStyle(color: Theme.of(context).hintColor)),
       const SizedBox(height: 14),
       _distanceChip(context),
       const SizedBox(height: 18),
@@ -102,21 +103,21 @@ class _PunchInScreenState extends State<PunchInScreen> {
       const SizedBox(height: 22),
       if (result != null) ResultCard(result: result),
       if (result == null && _vm.error != null)
-        Text(_vm.error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.red)),
+        Text(AppSettings.text(_vm.error!), textAlign: TextAlign.center, style: const TextStyle(color: AppColors.red)),
       if (result == null && _vm.error == null && !_vm.expired)
         Text(
-          'Your location is verified on the server.\nMake sure GPS is on and you are inside the classroom.',
+          AppSettings.text('Your location is verified on the server.\nMake sure GPS is on and you are inside the classroom.'),
           textAlign: TextAlign.center,
           style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13),
         ),
       if (_vm.expired && result == null)
-        const Text('This session has expired.', style: TextStyle(color: AppColors.red)),
+        Text(AppSettings.text('This session has expired.'), style: TextStyle(color: AppColors.red)),
       if (result != null) ...[
         const SizedBox(height: 8),
         TextButton.icon(
           onPressed: () => Navigator.maybePop(context),
           icon: const Icon(Icons.arrow_back_rounded),
-          label: const Text('Back to home'),
+          label: Text(AppSettings.text('Back to home')),
         ),
       ],
     ]);
@@ -157,7 +158,7 @@ class _PunchInScreenState extends State<PunchInScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Refresh location',
+            tooltip: AppSettings.text('Refresh location'),
             visualDensity: VisualDensity.compact,
             icon: Icon(Icons.refresh_rounded, color: color),
             onPressed: _vm.busy ? null : _vm.refreshLocation,
@@ -235,7 +236,7 @@ class _PunchButtonState extends State<_PunchButton> with SingleTickerProviderSta
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text('PUNCH IN',
+                    Text(AppSettings.text('PUNCH IN'),
                         style: TextStyle(
                             color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17, letterSpacing: 1.2)),
                   ]),

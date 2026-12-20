@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app_settings.dart';
 
 import '../../models/models.dart';
 import '../../repositories/interfaces.dart';
@@ -96,7 +97,7 @@ class _QuizScreenState extends State<QuizScreen> {
               TextButton.icon(
                 onPressed: () => Navigator.maybePop(context),
                 icon: const Icon(Icons.arrow_back_rounded),
-                label: const Text('Back to home'),
+                label: Text(AppSettings.text('Back to home')),
               ),
             ]),
           ),
@@ -122,9 +123,9 @@ class _QuizScreenState extends State<QuizScreen> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
             child: Column(children: [
               Row(children: [
-                Text('Question ${index + 1} of $count', style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text('${AppSettings.text('Question')} ${index + 1} ${AppSettings.text('of')} $count', style: const TextStyle(fontWeight: FontWeight.w800)),
                 const Spacer(),
-                Text('${_vm.answeredCount} answered', style: TextStyle(color: Theme.of(context).hintColor)),
+                Text('${_vm.answeredCount} ${AppSettings.text('answered')}', style: TextStyle(color: Theme.of(context).hintColor)),
               ]),
               const SizedBox(height: 10),
               TweenAnimationBuilder<double>(
@@ -200,7 +201,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   child: OutlinedButton.icon(
                     onPressed: _vm.back,
                     icon: const Icon(Icons.arrow_back_rounded),
-                    label: const Text('Back'),
+                    label: Text(AppSettings.text('Back')),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(54),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../app_settings.dart';
 import 'ui.dart';
 
 void showMsg(BuildContext context, String msg, {bool error = false}) {
@@ -14,7 +15,7 @@ void showMsg(BuildContext context, String msg, {bool error = false}) {
     content: Row(children: [
       Icon(error ? Icons.error_outline : Icons.info_outline, color: Colors.white, size: 20),
       const SizedBox(width: 10),
-      Expanded(child: Text(msg, style: const TextStyle(color: Colors.white))),
+      Expanded(child: Text(AppSettings.text(msg), style: const TextStyle(color: Colors.white))),
     ]),
   ));
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../app_settings.dart';
 
 import '../core/attendance_rules.dart';
 import '../models/models.dart';
@@ -106,7 +107,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icon(isStudent ? Icons.school_rounded : Icons.co_present_rounded,
                         size: 16, color: AppColors.primary),
                     const SizedBox(width: 6),
-                    Text(isStudent ? 'Student' : 'Teacher',
+                    Text(AppSettings.text(isStudent ? 'Student' : 'Teacher'),
                         style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
                   ]),
                 ),
@@ -134,7 +135,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               minimumSize: const Size.fromHeight(50),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             ),
-                            child: const Text('Cancel'),
+                            child: Text(AppSettings.text('Cancel')),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -161,7 +162,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       OutlinedButton.icon(
                         onPressed: () => _startEdit(u),
                         icon: const Icon(Icons.edit_rounded),
-                        label: const Text('Edit profile'),
+                        label: Text(AppSettings.text('Edit profile')),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(48),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -179,14 +180,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 if (_vm.canChangePassword)
                   ListTile(
                     leading: const IconBadge(icon: Icons.key_rounded, size: 40),
-                    title: const Text('Change password', style: TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: const Text('We email you a reset link'),
+                    title: Text(AppSettings.text('Change password'), style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(AppSettings.text('We email you a reset link')),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: _reset,
                   ),
                 ListTile(
                   leading: const IconBadge(icon: Icons.logout_rounded, color: AppColors.red, size: 40),
-                  title: const Text('Logout', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.red)),
+                  title: Text(AppSettings.text('Logout'), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.red)),
                   onTap: () async {
                     await _vm.signOut();
                     if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
@@ -207,7 +208,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
+          Text(AppSettings.text(label), style: TextStyle(color: Theme.of(context).hintColor, fontSize: 12)),
           const SizedBox(height: 2),
           Text(value.isEmpty ? '-' : value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
         ]),
@@ -265,7 +266,7 @@ class _StatBox extends StatelessWidget {
           const SizedBox(height: 4),
           AnimatedNumber(value,
               suffix: suffix, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: color)),
-          Text(label, style: const TextStyle(fontSize: 12)),
+          Text(AppSettings.text(label), style: const TextStyle(fontSize: 12)),
         ]),
       ),
     );

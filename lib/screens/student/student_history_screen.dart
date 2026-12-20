@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app_settings.dart';
 
 import '../../core/attendance_rules.dart';
 import '../../models/models.dart';
@@ -57,9 +58,9 @@ class _StudentHistoryScreenState extends State<StudentHistoryScreen> {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Overall attendance', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      Text(AppSettings.text('Overall attendance'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                       const SizedBox(height: 4),
-                      Text('Present in ${stats.present} of ${stats.total} sessions',
+                      Text('${AppSettings.text('Present in')} ${stats.present} ${AppSettings.text('of')} ${stats.total} ${AppSettings.text('sessions')}',
                           style: TextStyle(color: Theme.of(context).hintColor)),
                     ]),
                   ),
@@ -77,10 +78,10 @@ class _StudentHistoryScreenState extends State<StudentHistoryScreen> {
   Widget _tile(BuildContext context, AttendanceRecord r) {
     final ts = r.timestamp;
     final parts = <String>[
-      modeLabel(r.mode),
+      AppSettings.text(modeLabel(r.mode)),
       if (ts != null) fmtDateTime(ts),
-      if (r.distance != null) '${r.distance!.round()} m',
-      if (r.quizScore != null) 'Score ${r.quizScore}/5',
+      if (r.distance != null) '${AppSettings.text('Distance')} ${r.distance!.round()} m',
+      if (r.quizScore != null) '${AppSettings.text('Score')} ${r.quizScore}/5',
     ];
     return AppCard(
       margin: const EdgeInsets.only(bottom: 8),
@@ -89,7 +90,7 @@ class _StudentHistoryScreenState extends State<StudentHistoryScreen> {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r.className.isEmpty ? 'Class' : r.className, style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(AppSettings.text(r.className.isEmpty ? 'Class' : r.className), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
             Text(parts.join(' • '), style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
           ]),

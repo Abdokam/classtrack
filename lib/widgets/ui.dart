@@ -4,6 +4,8 @@ import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app_settings.dart';
+
 /// Brand colors + shared design system (cards, buttons, animations).
 class AppColors {
   // Palette taken from the university logo: deep navy + amber.
@@ -34,7 +36,7 @@ bool isDark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
 // ------------------------------------------------------------------ app bar
 PreferredSizeWidget gradientAppBar(String title, {List<Widget>? actions}) => AppBar(
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      title: Text(AppSettings.text(title), style: const TextStyle(fontWeight: FontWeight.w700)),
       foregroundColor: Colors.white,
       backgroundColor: Colors.transparent,
       elevation: 0,
@@ -165,7 +167,7 @@ class SectionTitle extends StatelessWidget {
       child: Row(children: [
         if (icon != null) ...[Icon(icon, size: 20, color: AppColors.primary), const SizedBox(width: 8)],
         Expanded(
-          child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          child: Text(AppSettings.text(text), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         ),
         if (trailing != null) trailing!,
       ]),
@@ -309,11 +311,11 @@ class _EmptyStateState extends State<EmptyState> with SingleTickerProviderStateM
             ),
           ),
           const SizedBox(height: 18),
-          Text(widget.title,
+          Text(AppSettings.text(widget.title),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text(widget.subtitle,
+          Text(AppSettings.text(widget.subtitle),
               textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).hintColor)),
         ]),
       ),
@@ -558,7 +560,7 @@ class GradientButton extends StatelessWidget {
                     )
                   : Row(mainAxisSize: MainAxisSize.min, children: [
                       if (icon != null) ...[Icon(icon, color: Colors.white), const SizedBox(width: 8)],
-                      Text(label,
+                      Text(AppSettings.text(label),
                           style: const TextStyle(
                               color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 0.6)),
                     ]),
@@ -612,8 +614,8 @@ class AppField extends StatelessWidget {
       maxLines: maxLines,
       inputFormatters: inputFormatters,
       decoration: InputDecoration(
-        labelText: label,
-        helperText: helper,
+        labelText: AppSettings.text(label),
+        helperText: helper == null ? null : AppSettings.text(helper!),
         prefixIcon: Icon(icon),
         suffixIcon: suffix,
         filled: true,
@@ -656,7 +658,7 @@ class RoleSelector extends StatelessWidget {
               child: Icon(icon, size: 28, color: sel ? Colors.white : AppColors.primary),
             ),
             const SizedBox(height: 4),
-            Text(label,
+            Text(AppSettings.text(label),
                 style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: sel ? Colors.white : Theme.of(context).textTheme.bodyMedium?.color)),
@@ -688,7 +690,7 @@ class StatusChip extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(statusIconOf(status), size: 14, color: c),
         const SizedBox(width: 4),
-        Text(status[0].toUpperCase() + status.substring(1),
+        Text(AppSettings.text(status[0].toUpperCase() + status.substring(1)),
             style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12)),
       ]),
     );
@@ -797,7 +799,7 @@ class HomeHeader extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(greeting, style: TextStyle(color: Colors.white.withAlpha(200), fontSize: 13)),
+                Text(AppSettings.text(greeting), style: TextStyle(color: Colors.white.withAlpha(200), fontSize: 13)),
                 Text(name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

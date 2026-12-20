@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app_settings.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/models.dart';
@@ -64,7 +65,7 @@ class _ClassScreenState extends State<ClassScreen> {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('CLASS ID',
+                    Text(AppSettings.text('CLASS ID'),
                         style: TextStyle(color: Colors.white.withAlpha(200), fontSize: 11, letterSpacing: 1.5)),
                     const SizedBox(height: 2),
                     Text(info.joinCode,
@@ -73,7 +74,7 @@ class _ClassScreenState extends State<ClassScreen> {
                   ]),
                 ),
                 IconButton(
-                  tooltip: 'Copy class ID',
+                  tooltip: AppSettings.text('Copy class ID'),
                   icon: const Icon(Icons.copy_rounded, color: Colors.white),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: info.joinCode));
@@ -100,7 +101,7 @@ class _ClassScreenState extends State<ClassScreen> {
               index: 1,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.bar_chart_rounded),
-                label: const Text('Attendance report'),
+                label: Text(AppSettings.text('Attendance report')),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(50),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -122,13 +123,13 @@ class _ClassScreenState extends State<ClassScreen> {
                       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                       child: ExpansionTile(
                         leading: const IconBadge(icon: Icons.groups_rounded, size: 40),
-                        title: Text('Enrolled students: ${list.length}',
+                        title: Text('${AppSettings.text('Enrolled students:')} ${list.length}',
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         children: list.isEmpty
                             ? [
-                                const Padding(
+                                Padding(
                                   padding: EdgeInsets.all(16),
-                                  child: Text('Nobody joined yet. Share the class ID with your students.'),
+                                  child: Text(AppSettings.text('Nobody joined yet. Share the class ID with your students.')),
                                 )
                               ]
                             : list
@@ -142,7 +143,7 @@ class _ClassScreenState extends State<ClassScreen> {
                                                 color: AppColors.primary, fontWeight: FontWeight.w800)),
                                       ),
                                       title: Text(e.studentName),
-                                      subtitle: Text('ID: ${e.universityID}'),
+                                      subtitle: Text('${AppSettings.text('Student ID')}: ${e.universityID}'),
                                     ))
                                 .toList(),
                       ),
@@ -190,17 +191,17 @@ class _ClassScreenState extends State<ClassScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${modeLabel(s.mode)} • ${fmtDateTime(s.startTime)}',
+              Text('${AppSettings.text(modeLabel(s.mode))} • ${fmtDateTime(s.startTime)}',
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text('Radius ${s.radius.round()} m', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
+              Text('${AppSettings.text('Radius')} ${s.radius.round()} m', style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
             ]),
           ),
           if (live) ...[
             const PulseDot(size: 8),
-            const Text('Live', style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w800)),
+            Text(AppSettings.text('Live'), style: TextStyle(color: AppColors.green, fontWeight: FontWeight.w800)),
           ] else
-            Text('Closed', style: TextStyle(color: Theme.of(context).hintColor)),
+            Text(AppSettings.text('Closed'), style: TextStyle(color: Theme.of(context).hintColor)),
           const Icon(Icons.chevron_right_rounded),
         ]),
       ),

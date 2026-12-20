@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app_settings.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/attendance_rules.dart';
@@ -77,7 +78,7 @@ class _LiveDashboardState extends State<LiveDashboard> {
     return Scaffold(
       appBar: gradientAppBar('${s.className} • ${modeLabel(s.mode)}', actions: [
         IconButton(
-          tooltip: 'Copy results as CSV',
+          tooltip: AppSettings.text('Copy results as CSV'),
           icon: const Icon(Icons.copy_all_rounded),
           onPressed: () {
             Clipboard.setData(ClipboardData(text: sessionCsv(summary)));
@@ -106,7 +107,7 @@ class _LiveDashboardState extends State<LiveDashboard> {
           child: AppCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Text('Attendance rate', style: TextStyle(fontWeight: FontWeight.w800)),
+                Text(AppSettings.text('Attendance rate'), style: TextStyle(fontWeight: FontWeight.w800)),
                 const Spacer(),
                 AnimatedNumber(summary.rate * 100,
                     suffix: '%',
@@ -128,7 +129,7 @@ class _LiveDashboardState extends State<LiveDashboard> {
                 ),
               ),
               const SizedBox(height: 6),
-              Text('${summary.present} of ${summary.total} students present',
+              Text('${summary.present} ${AppSettings.text('of')} ${summary.total} ${AppSettings.text('students present')}',
                   style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
               if (s.status == 'active') ...[
                 const SizedBox(height: 12),
@@ -141,11 +142,11 @@ class _LiveDashboardState extends State<LiveDashboard> {
                             final ok = await showDialog<bool>(
                               context: context,
                               builder: (ctx) => AlertDialog(
-                                title: const Text('Close session now?'),
-                                content: const Text('Students who did not submit will be marked absent.'),
+                                title: Text(AppSettings.text('Close session now?')),
+                                content: Text(AppSettings.text('Students who did not submit will be marked absent.')),
                                 actions: [
-                                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-                                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Close')),
+                                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppSettings.text('Cancel'))),
+                                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppSettings.text('Close'))),
                                 ],
                               ),
                             );
@@ -199,7 +200,7 @@ class _LiveDashboardState extends State<LiveDashboard> {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                  label: Text(f[0].toUpperCase() + f.substring(1)),
+                  label: Text(AppSettings.text(f[0].toUpperCase() + f.substring(1))),
                   selected: _vm.filter == f,
                   onSelected: (_) => _vm.setFilter(f),
                 ),
@@ -214,7 +215,7 @@ class _LiveDashboardState extends State<LiveDashboard> {
             subtitle: 'Students appear here after joining with the class ID.',
           )
         else if (visible.isEmpty)
-          const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Nobody in this filter')))
+          Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(AppSettings.text('Nobody in this filter'))))
         else
           for (int i = 0; i < visible.length; i++) _studentTile(context, visible[i], s.isQuiz, i),
         const SizedBox(height: 24),
@@ -253,13 +254,13 @@ class _LiveDashboardState extends State<LiveDashboard> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 if (!expired) const PulseDot(color: Colors.white, size: 8),
-                Text(!expired ? 'Session live' : (closed ? 'Session closed' : 'Closing...'),
+                Text(AppSettings.text(!expired ? 'Session live' : (closed ? 'Session closed' : 'Closing...')),
                     style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
               ]),
               const SizedBox(height: 8),
-              _info(Icons.radar_rounded, 'Radius ${s.radius.round()} m'),
+              _info(Icons.radar_rounded, '${AppSettings.text('Radius')} ${s.radius.round()} m'),
               const SizedBox(height: 4),
-              _info(modeIcon(s.mode), modeLabel(s.mode)),
+              _info(modeIcon(s.mode), AppSettings.text(modeLabel(s.mode))),
             ]),
           ),
         ]),
@@ -323,7 +324,7 @@ class _StatTile extends StatelessWidget {
         Icon(icon, color: color, size: 22),
         const SizedBox(height: 4),
         AnimatedNumber(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: color)),
-        Text(label, style: const TextStyle(fontSize: 11)),
+        Text(AppSettings.text(label), style: const TextStyle(fontSize: 11)),
       ]),
     );
   }

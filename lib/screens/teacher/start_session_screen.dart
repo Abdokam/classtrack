@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app_settings.dart';
 
 import '../../models/models.dart';
 import '../../repositories/interfaces.dart';
@@ -129,13 +130,13 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
               child: Icon(icon, size: 34, color: sel ? Colors.white : AppColors.primary),
             ),
             const SizedBox(height: 8),
-            Text(title,
+            Text(AppSettings.text(title),
                 style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
                     color: sel ? Colors.white : Theme.of(context).textTheme.bodyLarge?.color)),
             const SizedBox(height: 2),
-            Text(sub,
+            Text(AppSettings.text(sub),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: sel ? Colors.white70 : Theme.of(context).hintColor)),
           ]),
@@ -148,13 +149,13 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
     final avg = _vm.avgLatencyMs;
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [
+        Row(children: [
           Icon(Icons.auto_awesome_rounded, color: AppColors.accent),
           SizedBox(width: 8),
-          Text('AI quiz draft', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(AppSettings.text('AI quiz draft'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         ]),
         const SizedBox(height: 4),
-        Text('Type the lecture title and the AI drafts 5 questions. You review and edit them before starting.',
+        Text(AppSettings.text('Type the lecture title and the AI drafts 5 questions. You review and edit them before starting.'),
             style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
         const SizedBox(height: 12),
         AppField(controller: _title, label: 'Lecture title', icon: Icons.school_rounded),
@@ -201,7 +202,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
             child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(width: 10),
-          const Text('Question', style: TextStyle(fontWeight: FontWeight.w800)),
+          Text(AppSettings.text('Question'), style: TextStyle(fontWeight: FontWeight.w800)),
         ]),
         const SizedBox(height: 12),
         AppField(controller: q.text, label: 'Question text', icon: Icons.help_outline_rounded),
@@ -262,9 +263,9 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
                 Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                   AnimatedNumber(_vm.radius,
                       style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w900, color: AppColors.primary)),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(bottom: 8, left: 4),
-                    child: Text('meters', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    child: Text(AppSettings.text('meters'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
                 ]),
                 Slider(
@@ -288,7 +289,7 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
                   const Icon(Icons.timer_rounded, size: 18, color: AppColors.orange),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('Lasts exactly 2 minutes. Your current location is the center of the circle.',
+                    child: Text(AppSettings.text('Lasts exactly 2 minutes. Your current location is the center of the circle.'),
                         style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
                   ),
                 ]),
@@ -310,12 +311,12 @@ class _StartSessionScreenState extends State<StartSessionScreen> {
                       trailing: TextButton.icon(
                         onPressed: _fillSamples,
                         icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
-                        label: const Text('Use samples'),
+                        label: Text(AppSettings.text('Use samples')),
                       ),
                     ),
                     Padding(
                       padding: const EdgeInsets.only(left: 4, bottom: 10),
-                      child: Text('Tap the circle next to the correct answer',
+                      child: Text(AppSettings.text('Tap the circle next to the correct answer'),
                           style: TextStyle(color: Theme.of(context).hintColor, fontSize: 13)),
                     ),
                     for (int i = 0; i < 5; i++) _questionCard(i),

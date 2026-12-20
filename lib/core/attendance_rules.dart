@@ -9,10 +9,10 @@ const int sessionSeconds = 120; // a session lasts exactly 2 minutes
 const double earthRadiusMeters = 6371000.0;
 
 // GPS quality rules (client collects; server still makes the final attendance decision).
-// 120m works on a phone indoors and still rejects clearly broken fixes (km off).
+// 150m works on phones/laptops in real indoor conditions and still rejects clearly broken fixes (km off).
 // A browser has no GPS at all: Chrome derives the position from Wi-Fi/IP, which is
 // routinely 50-200m off, so there the limit is effectively disabled.
-const double maxGpsAccuracyMeters = 120;
+const double maxGpsAccuracyMeters = 150;
 const double maxGpsAccuracyMetersWeb = 2000;
 const int minStableGpsSamples = 2;
 const int maxGpsSamples = 6;

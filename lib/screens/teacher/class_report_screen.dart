@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../app_settings.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/attendance_rules.dart';
@@ -53,7 +54,7 @@ class _ClassReportScreenState extends State<ClassReportScreen> {
             return Scaffold(
               appBar: gradientAppBar('Report • ${widget.className}', actions: [
                 IconButton(
-                  tooltip: 'Copy as CSV',
+                  tooltip: AppSettings.text('Copy as CSV'),
                   icon: const Icon(Icons.copy_all_rounded),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: reportCsv(rows)));
@@ -75,10 +76,10 @@ class _ClassReportScreenState extends State<ClassReportScreen> {
                       const SizedBox(width: 18),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('Class average', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                          Text(AppSettings.text('Class average'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                           const SizedBox(height: 6),
-                          Text('Finished sessions: $finished', style: TextStyle(color: Theme.of(context).hintColor)),
-                          Text('Students: ${rows.length}', style: TextStyle(color: Theme.of(context).hintColor)),
+                          Text('${AppSettings.text('Finished sessions')}: $finished', style: TextStyle(color: Theme.of(context).hintColor)),
+                          Text('${AppSettings.text('Students')}: ${rows.length}', style: TextStyle(color: Theme.of(context).hintColor)),
                         ]),
                       ),
                     ]),
@@ -128,9 +129,9 @@ class _ClassReportScreenState extends State<ClassReportScreen> {
         ),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('Present ${r.present}', style: const TextStyle(color: AppColors.green, fontSize: 12)),
-          Text('Rejected ${r.rejected}', style: const TextStyle(color: AppColors.red, fontSize: 12)),
-          Text('Absent ${r.absent}', style: const TextStyle(color: AppColors.orange, fontSize: 12)),
+          Text('${AppSettings.text('Present')} ${r.present}', style: const TextStyle(color: AppColors.green, fontSize: 12)),
+          Text('${AppSettings.text('Rejected')} ${r.rejected}', style: const TextStyle(color: AppColors.red, fontSize: 12)),
+          Text('${AppSettings.text('Absent')} ${r.absent}', style: const TextStyle(color: AppColors.orange, fontSize: 12)),
         ]),
       ]),
     );
